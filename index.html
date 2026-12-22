@@ -2966,8 +2966,8 @@ const I18N = {
 // The SDK is used once PokiSDK.init() settles: resolved, or rejected (an ad blocker: the SDK still takes the gameplay
 // events, ads are never shown). Boot waits up to 10 s; a slower SDK is adopted when it answers (onLateSdk). From
 // file://, offline or with the script blocked, the game runs on plain browser APIs.
-// Poki rules kept here: gameLoadingFinished once the title is painted; gameplayStart only after the player's first
-// action (Play on the title), gameplayStop on every menu, result screen, ad and hidden tab, never two of the same in a
+// Poki rules kept here: gameLoadingFinished once the page is ready; gameplayStart right after it, since the page
+// opens straight on a client, gameplayStop on every menu, result screen, ad and hidden tab, never two of the same in a
 // row; commercialBreak only at natural breaks right before play resumes, with no ad timers of our own (the SDK decides
 // whether an ad shows); rewardedBreak only on the player's click, reward only when it resolves true; all game audio off
 // from the ad request until the break ends. Saves stay in local storage (Poki has no save module).
@@ -4531,6 +4531,14 @@ function startDayFlow() {
   if (!save.started) { save.started = true; writeSave(); }
   G.visits = dayPlan(save.day);
   if (save.visit === 0 && save.day > 1) showDayCard(); else nextVisit();   // the first day opens straight on the first client
+}
+// Boot: no title and no Start button, the page opens on the client the save stopped at. The title stays as the menu behind Menu in play.
+function openInPlay() {
+  if (!save.started) { save.started = true; writeSave(); }
+  document.body.classList.remove('title'); $('titleUi').classList.add('hidden');
+  G.visits = dayPlan(save.day);
+  if (save.visit >= G.visits.length) { save.day++; save.visit = 0; save.dayLog = []; G.visits = dayPlan(save.day); }   // that day is over: the next one's first client
+  nextVisit();
 }
 function showDayCard() {
   G.screen = 'daycard'; R.C = null; G.visit = null; G.deliver = null; layout(); syncGameplay();
@@ -6933,8 +6941,8 @@ async function boot() {
   } catch (e) { /* the 46 px default */ }
   buildToolIcons(); uiTextures();
   loadSave(); applyMute(); refreshMoney(false); refreshRank(); bindUI(); buildToolbar(); checkAdblock();
-  showTitle();   // paints the title's seascape (about half a second), then the game counts as loaded
   loadingDone();
+  openInPlay();
   requestAnimationFrame(t => { lastFrameT = t; frame(t); });
   if (DEBUG) window.RS = {
     R, G, save, L, get TUT() { return TUT; }, genCommission, startCommission, scoreRestoration, finishCommission, showMenu, showDaily, showUpgrades, showGallery, showStats, showHelp, showReport, closeModal, layout, setTool, compose, sampleMeters,
